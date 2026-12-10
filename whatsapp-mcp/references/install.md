@@ -91,7 +91,7 @@ Mira siempre primero `lastError` y `hint` en `healthcheck_whatsapp`.
 | `auth_failure` | Sesión corrupta | `reconnect_whatsapp` con `resetSession: true`, luego `get_whatsapp_qr` |
 | "El número … no tiene WhatsApp" | Prefijo de país incorrecto | Pasar el número con `+` y código de país, o revisar `DEFAULT_COUNTRY_CODE` |
 | Error `node: command not found` | PATH incorrecto | Añadir `env.PATH` (paso 2) |
-| `ready` nunca llega tras actualizar WhatsApp Web | whatsapp-web.js desactualizado | `npm update whatsapp-web.js && npm run build` |
+| Se queda en "Sesión aceptada. Cargando WhatsApp..." | whatsapp-web.js no consigue inyectarse en WhatsApp Web (suele pasar tras cambios de WhatsApp). El servidor se reinicia solo a los 2 min | Si acaba en `auth_stuck`: `npm update whatsapp-web.js && npm run build` y recargar |
 
 > Solo puede haber **un** servidor por sesión: si abres dos ventanas de VS Code con el MCP activo, la segunda cierra a la primera.
 
