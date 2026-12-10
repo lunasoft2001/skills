@@ -4,19 +4,20 @@ Usa esta guía cuando el usuario intente usar el MCP de WhatsApp y no esté disp
 
 ## Requisitos previos
 
-- VS Code con GitHub Copilot
+- VS Code con GitHub Copilot (o Claude Desktop, Cursor…)
 - Node.js ≥ 18 (`node --version`)
 - Git
 
 ## Instalación paso a paso
 
-### 1. Clonar el repositorio
+### 1. Clonar y compilar
 
 ```bash
 git clone https://github.com/lunasoft2001/mcp.git whatsapp-mcp-server
 cd whatsapp-mcp-server/whatsapp
 npm install
 npm run build
+cp .env.example .env   # y ajustar DEFAULT_COUNTRY_CODE
 ```
 
 Confirmar que se generó `dist/index.js`:
@@ -24,70 +25,69 @@ Confirmar que se generó `dist/index.js`:
 ls dist/index.js
 ```
 
-### 2. Verificar que `start.sh` es ejecutable
+`npm install` descarga también el Chrome que usa puppeteer. Si falla o prefieres tu Chrome, define `WA_CHROME_PATH` en `.env`.
 
-```bash
-chmod +x /ruta/completa/whatsapp-mcp-server/start.sh
-```
+### 2. Configurar en VS Code
 
-### 3. Configurar en VS Code
-
-**Opción A — Global** (disponible en todos los workspaces):
-
-Abrir `Cmd+Shift+P` → "Open MCP Configuration" y añadir:
+`Cmd+Shift+P` → "MCP: Open User Configuration" y añadir:
 
 ```json
 "whatsapp": {
   "type": "stdio",
-  "command": "/ruta/completa/whatsapp-mcp-server/start.sh",
-  "args": [],
-  "env": {
-    "PATH": "/ruta/a/node/bin:/usr/local/bin:/usr/bin:/bin",
-    "DEFAULT_COUNTRY_CODE": "43",
-    "LOG_LEVEL": "info",
-    "WA_SESSION_PATH": "/ruta/completa/whatsapp-mcp-server/.wwebjs_auth",
-    "WA_SESSION_NAME": "mcp-session"
-  }
+  "command": "/ruta/completa/whatsapp-mcp-server/start.sh"
 }
 ```
 
-> Sustituir `/ruta/completa/` por la ruta real donde se clonó el repo.  
-> Para encontrar la ruta de node: `which node` o `node -e "console.log(process.execPath)"`
+`start.sh` calcula sus rutas solo, lee `whatsapp/.env` y cierra cualquier instancia o Chrome anterior antes de arrancar. Solo hace falta sustituir `/ruta/completa/`.
 
-**Opción B — Solo en un workspace**, añadir el mismo bloque dentro de `"mcp": { "servers": { ... } }` en el archivo `.code-workspace` o en `.vscode/settings.json`.
+> Si VS Code no encuentra `node` (pasa en macOS al abrirlo desde el Dock), añade
+> `"env": { "PATH": "/ruta/a/node/bin:/usr/local/bin:/usr/bin:/bin" }`.
+> Ruta de node: `node -e "console.log(process.execPath)"`
+>
+> En Windows, en vez de `start.sh`: `"command": "node", "args": ["C:\\ruta\\whatsapp-mcp-server\\whatsapp\\dist\\index.js"]`
 
-### 4. Recargar VS Code
+### 3. Recargar VS Code
 
 `Cmd+Shift+P` → "Developer: Reload Window"
 
-### 5. Escanear el QR de WhatsApp
+### 4. Vincular WhatsApp (solo la primera vez)
 
-Al primer arranque, el servidor imprime un QR en el log. Para verlo:
+Pide al agente que ejecute `get_whatsapp_qr`: devuelve el QR como imagen. En el móvil: WhatsApp → Dispositivos vinculados → Vincular un dispositivo → escanear.
 
-1. Abrir la paleta: `Cmd+Shift+P` → "MCP: Show Output"
-2. Seleccionar el servidor `whatsapp`
-3. Abrir WhatsApp en el móvil → Dispositivos vinculados → Vincular dispositivo → escanear QR
+Alternativas si el cliente no muestra imágenes:
+- Abrir el PNG que se guarda en `whatsapp/.wwebjs_auth/qr.png`
+- Poner `WA_QR_TERMINAL=1` en `.env` para ver el QR en el log del servidor
+- Desde terminal, con VS Code cerrado: `./start.sh --kill && node whatsapp/authenticate.mjs`
 
-La sesión queda guardada en `.wwebjs_auth` y no se necesita escanear de nuevo.
+La sesión queda guardada en `whatsapp/.wwebjs_auth` y no hay que volver a escanear.
 
-### 6. Verificar
+### 5. Verificar
 
 ```
-healthcheck_whatsapp → { "whatsapp": "ready" }
+healthcheck_whatsapp → { "whatsapp": "ready", "me": "43660…" }
 ```
 
 ---
 
 ## Problemas comunes
 
+Mira siempre primero `lastError` y `hint` en `healthcheck_whatsapp`.
+
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| Tool no aparece en Copilot | MCP no arrancó | Recargar ventana, revisar output MCP |
-| `whatsapp: initializing` | Sesión cargando | Esperar 10-15 segundos |
-| `whatsapp: disconnected` | Sin sesión o móvil desconectado | Escanear QR de nuevo |
-| Error `node: command not found` | PATH incorrecto en env | Añadir ruta completa de node al `PATH` del env |
-| Proceso duplicado al recargar | Instancia anterior viva | El `start.sh` incluye `pkill` automático |
-| PDF no se envía | Versión antigua sin `sendMediaAsDocument` | Actualizar: `git pull && npm run build` |
+| Tool no aparece en Copilot | MCP no arrancó | "MCP: List Servers" → whatsapp → Show Output |
+| `initializing` mucho rato | Primer arranque de Chrome / muchos chats | Esperar 30-60 s |
+| `qr_pending` | No hay sesión vinculada | `get_whatsapp_qr` y escanear |
+| `qr_expired` | Nadie escaneó el QR en ~2 min (el servidor se pausa, no hay bucle) | `get_whatsapp_qr` cuando tengas el móvil a mano |
+| `logged_out` | Se quitó el dispositivo desde el móvil | `get_whatsapp_qr` y escanear de nuevo |
+| `disconnected` más de 2 min | Reconexión atascada | `reconnect_whatsapp` |
+| `disconnected` con `already running` | Otro Chrome usa la sesión (otra ventana de VS Code, `authenticate.mjs`) | Cerrar la otra ventana o `./start.sh --kill` |
+| `auth_failure` | Sesión corrupta | `reconnect_whatsapp` con `resetSession: true`, luego `get_whatsapp_qr` |
+| "El número … no tiene WhatsApp" | Prefijo de país incorrecto | Pasar el número con `+` y código de país, o revisar `DEFAULT_COUNTRY_CODE` |
+| Error `node: command not found` | PATH incorrecto | Añadir `env.PATH` (paso 2) |
+| `ready` nunca llega tras actualizar WhatsApp Web | whatsapp-web.js desactualizado | `npm update whatsapp-web.js && npm run build` |
+
+> Solo puede haber **un** servidor por sesión: si abres dos ventanas de VS Code con el MCP activo, la segunda cierra a la primera.
 
 ## Actualizar el servidor
 
@@ -95,6 +95,7 @@ healthcheck_whatsapp → { "whatsapp": "ready" }
 cd whatsapp-mcp-server
 git pull origin main
 cd whatsapp
+npm install
 npm run build
 ```
 

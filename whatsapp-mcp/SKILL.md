@@ -16,16 +16,23 @@ Antes de cualquier operación, ejecuta `healthcheck_whatsapp`. Interpreta el res
 | Resultado | Acción |
 |---|---|
 | `"whatsapp": "ready"` | Continúa normalmente |
-| `"whatsapp": "initializing"` | Espera 5-10 segundos y reintenta |
+| `"initializing"` / `"authenticating"` | Espera 10-20 segundos y reintenta |
+| `"qr_pending"` / `"qr_expired"` / `"logged_out"` | Llama a `get_whatsapp_qr` y muestra el QR al usuario para que lo escanee |
+| `"disconnected"` | El servidor reintenta solo. Si sigue así más de 1-2 min → `reconnect_whatsapp` |
+| `"auth_failure"` | Pedir confirmación al usuario → `reconnect_whatsapp` con `resetSession: true` → `get_whatsapp_qr` |
 | Error / tool no disponible | Guía al usuario con [references/install.md](references/install.md) |
+
+El campo `hint` del healthcheck indica qué hacer en cada estado.
+
+El QR **no se repite en bucle**: se renueva unas pocas veces (~2 min) y, si nadie lo escanea, el servidor se pausa (`qr_expired`) hasta que se vuelva a llamar a `get_whatsapp_qr`. Llamar a `get_whatsapp_qr` solo cuando el usuario esté listo para escanear.
 
 ## Flujo principal
 
 ### Enviar mensaje de texto
 1. Buscar contacto: `find_whatsapp_contact` con nombre o número
 2. Usar el `id` que termina en `@c.us` como `chatId`/`phoneNumber`
-3. Siempre hacer `dryRun: true` primero para que el usuario confirme
-4. Con confirmación: enviar con `dryRun: false`
+3. Llamar sin `dryRun` (por defecto es `true`): devuelve la preview **y comprueba que el número tiene WhatsApp**
+4. Con confirmación del usuario: repetir la llamada con `dryRun: false`
 
 ### Enviar archivo (PDF, imagen, VCF, etc.)
 1. Verificar que el archivo existe en disco (ruta absoluta)
@@ -55,25 +62,27 @@ El MCP normaliza automáticamente los números antes de usarlos. Formato interno
 | Formato de entrada | Resultado | Caso de uso |
 |---|---|---|
 | `+34619880445` | `34619880445@c.us` | Número español con `+` |
+| `0043 699 1234567` | `436991234567@c.us` | Prefijo internacional `00` |
 | `34619880445` | `34619880445@c.us` | Número español sin `+` |
 | `069912294428` | `4369912294428@c.us` | Número local austriaco (comienza con `0`) |
 | `43699123456` | `43699123456@c.us` | Número austriaco completo |
 | `16505551234` | `16505551234@c.us` | Número USA |
+| `619880445` | `34619880445@c.us` *(si `DEFAULT_COUNTRY_CODE=34`)* | Local sin `0`, 9 dígitos o menos |
 
 **Reglas de normalización (`normalizePhoneToWaId`):**
 1. Se eliminan espacios, guiones y paréntesis.
-2. Se elimina el `+` inicial si existe.
-3. Si empieza con `0` → número local (ej. Austria `069x`) → se reemplaza el `0` por el `DEFAULT_COUNTRY_CODE` configurado (`43` por defecto).
-4. Si ya tiene un código de país diferente al configurado (ej. `34...`, `1...`) → **no se modifica**. Pasar tal cual.
-
-> ⚠️ **Error histórico**: Antes de la corrección del 2025-06, el server añadía `43` a cualquier número no local, causando que números españoles `34619880445` → `4334619880445@c.us` ❌. Esto está corregido en `src/whatsapp/client.ts`.
+2. `+` o `00` iniciales → número internacional, se quitan.
+3. Si empieza con un solo `0` → número local (ej. Austria `069x`) → se reemplaza el `0` por `DEFAULT_COUNTRY_CODE` (`43` por defecto).
+4. Si tiene 9 dígitos o menos y no empieza por `0` → se antepone `DEFAULT_COUNTRY_CODE`.
+5. En otro caso ya lleva código de país (ej. `34...`, `1...`) → **no se modifica**.
+6. Antes de enviar, el MCP comprueba con WhatsApp que el número existe (`getNumberId`). Si no, devuelve un error claro en vez de fallar en silencio.
 
 ## Reglas importantes
 
-- **Siempre dryRun primero** antes de enviar — nunca enviar sin confirmación del usuario.
+- **Siempre preview primero**: todas las tools que envían o modifican tienen `dryRun: true` por defecto. Solo pasar `dryRun: false` tras la confirmación explícita del usuario.
 - Los `chatId` para contactos terminan en `@c.us`, para grupos en `@g.us`.
 - Para números no austriacos (ej. españoles `34...`, americanos `1...`): pasar el número completo con código de país. El MCP lo detecta automáticamente y **no** le añade el `43`.
-- PDFs e imágenes: `send_media_message` acepta ruta absoluta en disco del servidor.
+- PDFs e imágenes: `send_media_message` acepta ruta absoluta en disco del servidor (también rutas de Windows). Máx. 100 MB.
 - Si el contacto no aparece: probar con apellido/nombre invertidos o variantes de mayúsculas.
 
 ## Referencia de tools
