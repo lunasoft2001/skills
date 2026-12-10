@@ -17,12 +17,14 @@ Antes de cualquier operación, ejecuta `healthcheck_whatsapp`. Interpreta el res
 |---|---|
 | `"whatsapp": "ready"` | Continúa normalmente |
 | `"initializing"` / `"authenticating"` | Espera 10-20 segundos y reintenta |
-| `"qr_pending"` / `"logged_out"` | Llama a `get_whatsapp_qr` y muestra el QR al usuario para que lo escanee |
-| `"disconnected"` | El servidor reintenta solo; revisa `lastError` y reintenta en 30 s |
-| `"auth_failure"` | Sesión corrupta → ver [references/install.md](references/install.md#problemas-comunes) |
+| `"qr_pending"` / `"qr_expired"` / `"logged_out"` | Llama a `get_whatsapp_qr` y muestra el QR al usuario para que lo escanee |
+| `"disconnected"` | El servidor reintenta solo. Si sigue así más de 1-2 min → `reconnect_whatsapp` |
+| `"auth_failure"` | Pedir confirmación al usuario → `reconnect_whatsapp` con `resetSession: true` → `get_whatsapp_qr` |
 | Error / tool no disponible | Guía al usuario con [references/install.md](references/install.md) |
 
 El campo `hint` del healthcheck indica qué hacer en cada estado.
+
+El QR **no se repite en bucle**: se renueva unas pocas veces (~2 min) y, si nadie lo escanea, el servidor se pausa (`qr_expired`) hasta que se vuelva a llamar a `get_whatsapp_qr`. Llamar a `get_whatsapp_qr` solo cuando el usuario esté listo para escanear.
 
 ## Flujo principal
 

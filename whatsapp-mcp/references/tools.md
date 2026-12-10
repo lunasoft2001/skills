@@ -83,10 +83,17 @@ Obtiene el enlace de invitación de un grupo.
 Devuelve el estado del servidor MCP y del cliente WhatsApp.
 - Sin parámetros
 - Respuesta: `{ mcpServer, whatsapp, uptime, readySince, me, lastError, hint }`
-- Estados posibles de `whatsapp`: `initializing`, `qr_pending`, `authenticating`, `ready`, `disconnected` (reintenta solo), `logged_out` (hace falta QR nuevo), `auth_failure`
+- Estados posibles de `whatsapp`: `initializing`, `qr_pending`, `qr_expired` (en pausa), `authenticating`, `ready`, `disconnected` (reintenta solo), `logged_out` (en pausa), `auth_failure` (en pausa)
 
 ### `get_whatsapp_qr`
-Devuelve el QR pendiente como imagen PNG para vincular el móvil.
+Devuelve el QR como imagen PNG para vincular el móvil.
 - Sin parámetros
-- El QR caduca en ~20 s y se renueva solo; si el escaneo falla, volver a llamar
+- Si el servidor estaba en pausa (`qr_expired`, `logged_out`), lo reactiva y espera hasta ~45 s al QR nuevo
+- El QR caduca en ~20 s; si el escaneo falla, volver a llamar
+- Tras ~2 min sin escanear, el servidor se pausa (no hay bucle de QR)
 - También se guarda en `<WA_SESSION_PATH>/qr.png`
+
+### `reconnect_whatsapp`
+Fuerza la reconexión cerrando y reabriendo el navegador interno.
+- `resetSession` (bool, default false): si `true`, **borra la sesión guardada** y obliga a vincular con QR. Pedir confirmación al usuario
+- Devuelve el estado tras reconectar (espera hasta ~45 s)
