@@ -91,9 +91,9 @@ Devuelve el QR como imagen PNG para vincular el móvil.
 - Si el servidor estaba en pausa (`qr_expired`, `logged_out`), lo reactiva y espera hasta ~45 s al QR nuevo
 - El QR caduca en ~20 s; si el escaneo falla, volver a llamar
 - Tras ~2 min sin escanear, el servidor se pausa (no hay bucle de QR)
-- También se guarda en `<WA_SESSION_PATH>/qr.png`
+- También se guarda en `<WA_SESSION_PATH>/qr.png` y, en macOS, se abre en Vista Previa (`WA_QR_OPEN=0` lo desactiva)
 
 ### `reconnect_whatsapp`
 Fuerza la reconexión cerrando y reabriendo el navegador interno.
-- `resetSession` (bool, default false): si `true`, **borra la sesión guardada** y obliga a vincular con QR. Pedir confirmación al usuario
+- `resetSession` (bool, default false): si `true`, **archiva la sesión guardada** (`session-…backup-<fecha>`) y obliga a vincular con QR. Pedir confirmación al usuario
 - Devuelve el estado tras reconectar (espera hasta ~45 s)
