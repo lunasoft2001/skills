@@ -83,7 +83,7 @@ Obtiene el enlace de invitación de un grupo.
 Devuelve el estado del servidor MCP y del cliente WhatsApp.
 - Sin parámetros
 - Respuesta: `{ mcpServer, whatsapp, uptime, readySince, me, lastError, hint }`
-- Estados posibles de `whatsapp`: `initializing`, `qr_pending`, `qr_expired` (en pausa), `authenticating`, `ready`, `disconnected` (reintenta solo), `logged_out` (en pausa), `auth_failure` (en pausa)
+- Estados posibles de `whatsapp`: `initializing`, `qr_pending`, `qr_expired` (en pausa), `authenticating`, `ready`, `disconnected` (reintenta solo), `logged_out` (en pausa), `auth_failure` (en pausa), `auth_stuck` (en pausa: atascado cargando tras aceptar la sesión)
 
 ### `get_whatsapp_qr`
 Devuelve el QR como imagen PNG para vincular el móvil.

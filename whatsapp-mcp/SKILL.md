@@ -16,10 +16,11 @@ Antes de cualquier operación, ejecuta `healthcheck_whatsapp`. Interpreta el res
 | Resultado | Acción |
 |---|---|
 | `"whatsapp": "ready"` | Continúa normalmente |
-| `"initializing"` / `"authenticating"` | Espera 10-20 segundos y reintenta |
+| `"initializing"` / `"authenticating"` | Espera 20-30 segundos y reintenta (con muchos chats puede tardar 1-2 min; si pasa de 2 min el servidor se reinicia solo) |
 | `"qr_pending"` / `"qr_expired"` / `"logged_out"` | Llama a `get_whatsapp_qr` y muestra el QR al usuario para que lo escanee |
 | `"disconnected"` | El servidor reintenta solo. Si sigue así más de 1-2 min → `reconnect_whatsapp` |
 | `"auth_failure"` | Pedir confirmación al usuario → `reconnect_whatsapp` con `resetSession: true` → `get_whatsapp_qr` |
+| `"auth_stuck"` | Se quedó cargando tras aceptar la sesión, incluso tras reiniciarse solo. Probar `reconnect_whatsapp`; si se repite, sugerir actualizar whatsapp-web.js y, con confirmación, `resetSession: true` |
 | Error / tool no disponible | Guía al usuario con [references/install.md](references/install.md) |
 
 El campo `hint` del healthcheck indica qué hacer en cada estado.
