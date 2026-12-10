@@ -67,13 +67,13 @@ El MCP normaliza automáticamente los números antes de usarlos. Formato interno
 | `069912294428` | `4369912294428@c.us` | Número local austriaco (comienza con `0`) |
 | `43699123456` | `43699123456@c.us` | Número austriaco completo |
 | `16505551234` | `16505551234@c.us` | Número USA |
-| `619880445` | `34619880445@c.us` *(si `DEFAULT_COUNTRY_CODE=34`)* | Local sin `0`, 9 dígitos o menos |
+| `619880445` | `34619880445@c.us` *(si `DEFAULT_COUNTRY_CODE=34`)* | Local sin `+`/`00`/`0`, 9 dígitos o menos |
 
 **Reglas de normalización (`normalizePhoneToWaId`):**
 1. Se eliminan espacios, guiones y paréntesis.
 2. `+` o `00` iniciales → número internacional, se quitan.
 3. Si empieza con un solo `0` → número local (ej. Austria `069x`) → se reemplaza el `0` por `DEFAULT_COUNTRY_CODE` (`43` por defecto).
-4. Si tiene 9 dígitos o menos y no empieza por `0` → se antepone `DEFAULT_COUNTRY_CODE`.
+4. Solo si el número se escribió **sin** `+`, sin `00` y sin `0` inicial, y tiene 9 dígitos o menos → se antepone `DEFAULT_COUNTRY_CODE` (ej. móvil español `619880445`). Los números con `+` o `00` nunca reciben prefijo, aunque sean cortos: `+298211234` → `298211234@c.us`.
 5. En otro caso ya lleva código de país (ej. `34...`, `1...`) → **no se modifica**.
 6. Antes de enviar, el MCP comprueba con WhatsApp que el número existe (`getNumberId`). Si no, devuelve un error claro en vez de fallar en silencio.
 
