@@ -57,7 +57,11 @@ Pide al agente que ejecute `get_whatsapp_qr`: devuelve el QR como imagen. En el 
 Alternativas si el cliente no muestra imágenes:
 - Abrir el PNG que se guarda en `whatsapp/.wwebjs_auth/qr.png`
 - Poner `WA_QR_TERMINAL=1` en `.env` para ver el QR en el log del servidor
-- Desde terminal, con VS Code cerrado: `./start.sh --kill && node whatsapp/authenticate.mjs`
+- Desde terminal, con VS Code cerrado y **desde la raíz del clon** (el paso 1 te deja en `whatsapp/`, así que sube un nivel):
+  ```bash
+  cd /ruta/completa/whatsapp-mcp-server
+  ./start.sh --kill && node whatsapp/authenticate.mjs
+  ```
 
 La sesión queda guardada en `whatsapp/.wwebjs_auth` y no hay que volver a escanear.
 
@@ -71,6 +75,8 @@ healthcheck_whatsapp → { "whatsapp": "ready", "me": "43660…" }
 
 ## Problemas comunes
 
+> Los comandos `./start.sh …` de esta tabla se ejecutan desde la raíz del clon (`whatsapp-mcp-server/`), no desde `whatsapp/`.
+
 Mira siempre primero `lastError` y `hint` en `healthcheck_whatsapp`.
 
 | Síntoma | Causa probable | Solución |
@@ -81,7 +87,7 @@ Mira siempre primero `lastError` y `hint` en `healthcheck_whatsapp`.
 | `qr_expired` | Nadie escaneó el QR en ~2 min (el servidor se pausa, no hay bucle) | `get_whatsapp_qr` cuando tengas el móvil a mano |
 | `logged_out` | Se quitó el dispositivo desde el móvil | `get_whatsapp_qr` y escanear de nuevo |
 | `disconnected` más de 2 min | Reconexión atascada | `reconnect_whatsapp` |
-| `disconnected` con `already running` | Otro Chrome usa la sesión (otra ventana de VS Code, `authenticate.mjs`) | Cerrar la otra ventana o `./start.sh --kill` |
+| `disconnected` con `already running` | Otro Chrome usa la sesión (otra ventana de VS Code, `authenticate.mjs`) | Cerrar la otra ventana o ejecutar `./start.sh --kill` desde la raíz del clon |
 | `auth_failure` | Sesión corrupta | `reconnect_whatsapp` con `resetSession: true`, luego `get_whatsapp_qr` |
 | "El número … no tiene WhatsApp" | Prefijo de país incorrecto | Pasar el número con `+` y código de país, o revisar `DEFAULT_COUNTRY_CODE` |
 | Error `node: command not found` | PATH incorrecto | Añadir `env.PATH` (paso 2) |
