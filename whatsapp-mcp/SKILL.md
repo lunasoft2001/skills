@@ -16,7 +16,8 @@ Antes de cualquier operación, ejecuta `healthcheck_whatsapp`. Interpreta el res
 | Resultado | Acción |
 |---|---|
 | `"whatsapp": "ready"` | Continúa normalmente |
-| `"initializing"` / `"authenticating"` | Espera 20-30 segundos y reintenta (con muchos chats puede tardar 1-2 min; si pasa de 2 min el servidor se reinicia solo) |
+| `"initializing"` | Arrancando Chrome. Espera 20-30 s y reintenta; si sigue así más de 2 min → `reconnect_whatsapp` (aquí no hay reinicio automático) |
+| `"authenticating"` | Sesión aceptada, cargando WhatsApp. Con muchos chats puede tardar 1-2 min; si pasa de 2 min el servidor se reinicia solo conservando la sesión |
 | `"qr_pending"` / `"qr_expired"` / `"logged_out"` | Llama a `get_whatsapp_qr` y muestra el QR al usuario para que lo escanee |
 | `"disconnected"` | El servidor reintenta solo. Si sigue así más de 1-2 min → `reconnect_whatsapp` |
 | `"auth_failure"` | Pedir confirmación al usuario → `reconnect_whatsapp` con `resetSession: true` → `get_whatsapp_qr` |
